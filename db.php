@@ -1,14 +1,12 @@
 <?php
+$host = "localhost";
+$user = "root";
+$pass = "";
+$db   = "cloud_storage";
 
-$conn = mysqli_connect(
-    "localhost",
-    "root",
-    "",
-    "cloud_storange"
-);
+$conn = mysqli_connect($host, $user, $pass, $db);
 
-if(!$conn){
-    die(mysqli_connect_error());
+if (!$conn) {
+    die("Koneksi database gagal: " . mysqli_connect_error());
 }
-
 ?>

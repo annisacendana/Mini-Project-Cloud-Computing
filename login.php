@@ -1,121 +1,179 @@
 <?php
-
-
-
+session_start();
 include 'db.php';
 
-if(isset($_POST['login'])){
+$error = "";
 
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password_input = trim($_POST['password'] ?? '');
 
-    $sql = "SELECT * FROM users
-            WHERE email='$email'";
+    if ($username === "" || $password_input === "") {
+        $error = "Username dan password wajib diisi.";
+    } else {
+        $username_safe = mysqli_real_escape_string($conn, $username);
+        $password = md5($password_input);
 
-    $result = mysqli_query($conn, $sql);
+        $query = mysqli_query($conn, "SELECT * FROM users WHERE username='$username_safe' AND password='$password' LIMIT 1");
 
-    if(mysqli_num_rows($result) > 0){
-
-        $user = mysqli_fetch_assoc($result);
-
-        if(password_verify($password, $user['password'])){
-
-            $_SESSION['user'] = $user;
-
-            header("Location: index.php");
-            exit;
-
-        } else {
-
-            echo "Password salah";
-
+        if (!$query) {
+            die("Query error: " . mysqli_error($conn));
         }
 
-    } else {
+        if (mysqli_num_rows($query) === 1) {
+            $user = mysqli_fetch_assoc($query);
 
-        echo "User tidak ditemukan";
+            $_SESSION['login'] = true;
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['role'] = strtolower($user['role']);
 
+            header("Location: dashboard.php");
+            exit;
+        } else {
+            $error = "Username atau password salah.";
+        }
     }
 }
-
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
-    <title>Login</title>
-
+    <title>Login - Cloud Storage</title>
     <style>
-
-        body{
-            font-family: Arial;
-            background:#f5f5f5;
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
         }
 
-        .container{
-            width:350px;
-            margin:100px auto;
-            background:white;
-            padding:30px;
-            border-radius:10px;
+        .header {
+            background: #0d83f2;
+            color: white;
+            text-align: center;
+            padding: 35px 20px;
         }
 
-        input{
-            width:100%;
-            padding:10px;
-            margin-top:10px;
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
         }
 
-        button{
-            margin-top:15px;
-            padding:10px;
-            width:100%;
-            background:#007bff;
-            color:white;
-            border:none;
-            cursor:pointer;
+        .header p {
+            margin-top: 12px;
+            font-size: 16px;
         }
 
-        a{
-            text-decoration:none;
+        .container {
+            width: 400px;
+            margin: 60px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 18px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0d83f2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #075eb5;
+        }
+
+        .error {
+            background: #ffe0e0;
+            color: #b00020;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .info {
+            margin-top: 20px;
+            background: #f1f7ff;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .back {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .back a {
+            color: #0d83f2;
+            text-decoration: none;
+        }
     </style>
-
 </head>
-
 <body>
 
+<div class="header">
+    <h1>Cloud Storage Security</h1>
+    <p>Sistem Penyimpanan File Dengan Hak Akses Pengguna</p>
+</div>
+
 <div class="container">
+    <h2>Login Pengguna</h2>
 
-    <h2>Login</h2>
+    <?php if (!empty($error)) { ?>
+        <div class="error">
+            <?php echo htmlspecialchars($error); ?>
+        </div>
+    <?php } ?>
 
-    <form method="POST">
+    <form method="POST" action="login.php">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Masukkan username" required>
 
-        <input type="email"
-               name="email"
-               placeholder="Email"
-               required>
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Masukkan password" required>
 
-        <input type="password"
-               name="password"
-               placeholder="Password"
-               required>
-
-        <button type="submit" name="login">
-            Login
-        </button>
-
+        <button type="submit">Login</button>
     </form>
 
-    <br>
+    <div class="info">
+        <b>Akun Uji:</b><br>
+        Admin: admin / admin123<br>
+        User: user1 / user123<br>
+        Viewer: viewer1 / viewer123
+    </div>
 
-    <a href="register.php">
-        Belum punya akun?
-    </a>
-
+    <div class="back">
+        <a href="index.php">Kembali ke Home</a>
+    </div>
 </div>
 
 </body>
